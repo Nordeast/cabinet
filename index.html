@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pantry Cabinet Visualizer (Adjusted)</title>
+  <!-- Tailwind CSS via CDN for styling without a build step -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gray-50 p-8 font-sans text-gray-800">
+  <div class="mx-auto max-w-7xl space-y-8">
+    <header>
+      <h1 class="text-3xl font-bold tracking-tight text-gray-900">Pantry Cabinet Visualizer</h1>
+      <p class="mt-2 text-sm text-gray-600">84 &frac34;" H &times; 49" W &times; 27" D (Accounting for 1/4" out-of-square room)</p>
+    </header>
+
+    <div class="gap-12 lg:grid-cols-12">
+      <!-- Visual Model (Left Column) -->
+      <section class="lg:col-span-5">
+        <h2 class="mb-4 text-xl font-semibold">Front Elevation Model</h2>
+        <!-- Adjusted aspect ratio to match the new 49-inch width -->
+        <div class="relative mx-auto rounded border-4 border-amber-800 bg-amber-900 p-2 shadow-xl" style="width: 100%; max-width: 400px; aspect-ratio: 49 / 84.75;">
+          
+          <!-- Cabinet Frame -->
+          <div class="flex h-full w-full gap-2 rounded bg-amber-950 pb-4 pr-1">
+            
+            <!-- Left Bay -->
+            <div id="left-bay" class="flex h-full w-1/2 flex-col gap-1 rounded bg-amber-950 p-1">
+              <!-- Rendered via JS -->
+            </div>
+
+            <!-- Right Bay -->
+            <div id="right-bay" class="flex h-full w-1/2 flex-col gap-1 rounded bg-amber-950 p-1">
+               <!-- Rendered via JS -->
+            </div>
+
+          </div>
+          
+          <!-- Toe Kick Base -->
+          <div class="absolute bottom-0 left-0 right-0 h-[4.7%] bg-gray-900"></div>
+          
+          <!-- Scribe Strips Visualization -->
+          <div class="absolute top-0 bottom-0 -left-1.5 w-1.5 bg-amber-700/80"></div>
+          <div class="absolute top-0 bottom-0 -right-1.5 w-1.5 bg-amber-700/80"></div>
+        </div>
+        <p class="mt-4 text-center text-xs text-gray-500">Darker side edges represent the 1.5" scribe strips</p>
+      </section>
+
+      <!-- Cut List Data (Right Column) -->
+      <section class="space-y-8 lg:col-span-7">
+        <div>
+          <h2 class="mb-4 text-xl font-semibold">Updated Plywood Cut List</h2>
+          <div id="cut-list-container">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // Elevation data handles visual proportions (total height minus 4" toe kick = 80.75")
+    const leftBayElevation = [
+      { label: 'Double Doors', height: 33.125, isOpen: false },
+      { label: 'Spices (L5)', height: 4.75, isOpen: false },
+      { label: 'Spices (L4)', height: 4.75, isOpen: false },
+      { label: 'Extracts (L3)', height: 7.75, isOpen: false },
+      { label: 'Bulk (L2)', height: 13.75, isOpen: false },
+      { label: 'Bulk (L1)', height: 13.75, isOpen: false },
+    ];
+
+    const rightBayElevation = [
+      { label: 'Double Doors', height: 24.875, isOpen: false },
+      { label: 'Microwave', height: 16, isOpen: true }, // Open alcove
+      { label: 'Cans/Snacks (R4)', height: 7.75, isOpen: false },
+      { label: 'Cans/Jars (R3)', height: 8.75, isOpen: false },
+      { label: 'Tall Jars (R2)', height: 9.75, isOpen: false },
+      { label: 'Pasta/Boxes (R1)', height: 10.75, isOpen: false },
+    ];
+
+    const cutList = [
+      {
+        title: 'Case & Frame Components (Ladder Base Method)',
+        material: '3/4" Plywood',
+        items: [
+          { name: 'Top & Bottom Panels (Full Width)', qty: 2, dims: '49" &times; 26 3/4"' },
+          { name: 'Left / Right / Center Panels', qty: 3, dims: '79 1/4" &times; 26 3/4"' },
+          { name: 'Toe-Kick Base (Front/Back)', qty: 2, dims: '4" &times; 49"' },
+          { name: 'Toe-Kick Base (Cross-Supports)', qty: 4, dims: '4" &times; 21 5/8"' },
+          { name: 'Microwave Shelf (Fixed)', qty: 1, dims: '23 3/8" &times; 26 3/4"' },
+          { name: 'Adjustable Shelves', qty: 4, dims: '23 1/4" &times; 25"' },
+          { name: 'Scribe / Filler Strips', qty: 2, dims: '84 3/4" &times; 1 1/2"' },
+        ]
+      },
+      {
+        title: 'Drawer & Door Fronts (Left Side)',
+        material: '3/4" Plywood (Flush Inset)',
+        items: [
+          { name: 'Upper Doors (L)', qty: 2, dims: '33 1/8" &times; 11 1/2"' },
+          { name: 'L4 & L5 (Shallow Fronts)', qty: 2, dims: '4 3/4" &times; 23 1/8"' },
+          { name: 'L3 (Medium Front)', qty: 1, dims: '7 3/4" &times; 23 1/8"' },
+          { name: 'L1 & L2 (Deep Fronts)', qty: 2, dims: '13 3/4" &times; 23 1/8"' },
+        ]
+      },
+      {
+        title: 'Drawer & Door Fronts (Right Side)',
+        material: '3/4" Plywood (Flush Inset)',
+        items: [
+          { name: 'Upper Doors (R)', qty: 2, dims: '24 7/8" &times; 11 1/2"' },
+          { name: 'R4 (Top Pantry Front)', qty: 1, dims: '7 3/4" &times; 23 1/8"' },
+          { name: 'R3 (Medium Front)', qty: 1, dims: '8 3/4" &times; 23 1/8"' },
+          { name: 'R2 (Medium-Deep Front)', qty: 1, dims: '9 3/4" &times; 23 1/8"' },
+          { name: 'R1 (Deep Front)', qty: 1, dims: '10 3/4" &times; 23 1/8"' },
+        ]
+      },
+      {
+        title: 'Drawer Box Sides (24" Length)',
+        material: '1/2" Plywood',
+        items: [
+          { name: 'L1 & L2 Sides', qty: 4, dims: '12" &times; 24"' },
+          { name: 'R1 Sides', qty: 2, dims: '9" &times; 24"' },
+          { name: 'R2 Sides', qty: 2, dims: '8" &times; 24"' },
+          { name: 'R3 Sides', qty: 2, dims: '7" &times; 24"' },
+          { name: 'L3 & R4 Sides', qty: 4, dims: '6" &times; 24"' },
+          { name: 'L4 & L5 Sides', qty: 4, dims: '3 1/2" &times; 24"' },
+        ]
+      },
+      {
+        title: 'Drawer Box Fronts/Backs (21 3/8" Width)',
+        material: '1/2" Plywood',
+        items: [
+          { name: 'L1 & L2 Fronts/Backs', qty: 4, dims: '12" &times; 21 3/8"' },
+          { name: 'R1 Fronts/Backs', qty: 2, dims: '9" &times; 21 3/8"' },
+          { name: 'R2 Fronts/Backs', qty: 2, dims: '8" &times; 21 3/8"' },
+          { name: 'R3 Fronts/Backs', qty: 2, dims: '7" &times; 21 3/8"' },
+          { name: 'L3 & R4 Fronts/Backs', qty: 4, dims: '6" &times; 21 3/8"' },
+          { name: 'L4 & L5 Fronts/Backs', qty: 4, dims: '3 1/2" &times; 21 3/8"' },
+        ]
+      },
+      {
+        title: 'Cabinet Backs & Drawer Bottoms',
+        material: '1/4" Plywood',
+        items: [
+          { name: 'Left / Right Bay Back Panels', qty: 2, dims: '84 3/4" &times; 24 1/2"' },
+          { name: 'Drawer Bottoms (Captured)', qty: 9, dims: '23 1/2" &times; 21 7/8"' },
+        ]
+      }
+    ];
+
+    // Rendering Logic
+    function renderBay(containerId, data) {
+      const container = document.getElementById(containerId);
+      let html = '';
+      data.forEach(section => {
+        const basis = (section.height / 80.75) * 100;
+        const bgClass = section.isOpen ? 'bg-amber-900 shadow-inner hover:bg-amber-800' : 'bg-amber-100 hover:bg-amber-50 bg-opacity-90';
+        const textClass = section.isOpen ? 'text-amber-200' : 'text-amber-900';
+        
+        html += `
+          <div class="flex w-full items-center justify-center rounded border border-amber-700/50 shadow-sm transition-colors ${bgClass}"
+               style="flex-basis: ${basis}%">
+            <span class="text-center text-xs font-medium drop-shadow-sm sm:text-sm ${textClass}">
+              ${section.label}
+            </span>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    function renderCutList() {
+      const container = document.getElementById('cut-list-container');
+      let html = '';
+      cutList.forEach(category => {
+        let rows = '';
+        category.items.forEach(item => {
+          rows += `
+            <tr class="hover:bg-gray-50">
+              <td class="whitespace-nowrap px-4 py-3 text-gray-900">${item.name}</td>
+              <td class="whitespace-nowrap px-4 py-3 text-center text-gray-600">${item.qty}</td>
+              <td class="whitespace-nowrap px-4 py-3 text-right font-mono text-gray-600">${item.dims}</td>
+            </tr>
+          `;
+        });
+        
+        html += `
+          <div class="mb-8 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+            <div class="border-b border-gray-200 bg-gray-50 px-4 py-3">
+              <h3 class="font-medium text-gray-900">${category.title}</h3>
+              <p class="text-xs text-gray-500">${category.material}</p>
+            </div>
+            <table class="min-w-full divide-y divide-gray-200 text-sm">
+              <thead class="bg-white">
+                <tr>
+                  <th scope="col" class="w-1/2 px-4 py-3 text-left font-semibold text-gray-900">Part</th>
+                  <th scope="col" class="px-4 py-3 text-center font-semibold text-gray-900">Qty</th>
+                  <th scope="col" class="px-4 py-3 text-right font-semibold text-gray-900">Dimensions (H &times; W)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200">
+                ${rows}
+              </tbody>
+            </table>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    // Initialize the page
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBay('left-bay', leftBayElevation);
+      renderBay('right-bay', rightBayElevation);
+      renderCutList();
+    });
+  </script>
+</body>
+</html>
